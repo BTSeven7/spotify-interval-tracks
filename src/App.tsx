@@ -29,6 +29,20 @@ function App() {
   const intervalPlan = useIntervalPlan()
   const intervalSession = useIntervalSession(tokens, intervalPlan.stats)
   const wakeLock = useScreenWakeLock()
+  const { isSupported: wakeLockSupported, isActive: wakeLockActive, isRequesting: wakeLockRequesting, enable: enableWakeLock } = wakeLock
+
+  // Starting any session turns "Keep screen on" on if it isn't already, so the
+  // phone doesn't lock mid-interval. Must run inside the Start tap.
+  const ensureScreenOn = useCallback(() => {
+    if (wakeLockSupported && !wakeLockActive && !wakeLockRequesting) {
+      void enableWakeLock()
+    }
+  }, [wakeLockSupported, wakeLockActive, wakeLockRequesting, enableWakeLock])
+
+  const handleStartIntervalSession = useCallback(() => {
+    ensureScreenOn()
+    intervalSession.startSession()
+  }, [ensureScreenOn, intervalSession.startSession])
 
   const isConnected = Boolean(tokens)
 
@@ -172,13 +186,14 @@ function App() {
             </article>
 
             {activeMode === 'countdown-slicer' ? (
-              <CountdownSlicerPanel tokens={tokens} intervalPlan={intervalPlan} />
+              <CountdownSlicerPanel tokens={tokens} intervalPlan={intervalPlan} onSessionStart={ensureScreenOn} />
             ) : isSongCounterMode ? (
               <SongCounterPanel
                 tokens={tokens}
                 track={track}
                 trackError={trackError}
                 isTrackLoading={isTrackLoading}
+                onSessionStart={ensureScreenOn}
               />
             ) : (
               <>
@@ -199,7 +214,7 @@ function App() {
                   ) : (
                     <button
                       type="button"
-                      onClick={intervalSession.startSession}
+                      onClick={handleStartIntervalSession}
                       disabled={!canStartSession}
                       className={`h-12 w-full rounded-full border text-2xl font-semibold uppercase tracking-wide transition ${canStartSession ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-200 hover:border-emerald-300 hover:bg-emerald-500/25' : 'border-slate-800 bg-slate-900 text-slate-500'}`}
                     >

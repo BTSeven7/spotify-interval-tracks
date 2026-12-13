@@ -19,13 +19,21 @@ type SongCounterPanelProps = {
   track: CurrentTrack | null
   trackError: string | null
   isTrackLoading: boolean
+  /** Called inside the Start tap, before the counter starts. */
+  onSessionStart?: () => void
 }
 
-export default function SongCounterPanel({ tokens, track, trackError, isTrackLoading }: SongCounterPanelProps) {
+export default function SongCounterPanel({ tokens, track, trackError, isTrackLoading, onSessionStart }: SongCounterPanelProps) {
   const session = useSongCounterSession(tokens, track)
 
   const startLabel = session.status === 'running' ? 'Stop counter' : 'Start counter'
-  const startAction = session.status === 'running' ? session.stop : session.start
+  const startAction =
+    session.status === 'running'
+      ? session.stop
+      : () => {
+          onSessionStart?.()
+          session.start()
+        }
   const startDisabled = session.isBusy ? true : session.status === 'running' ? false : !session.canStart
 
   const skipDisabled = session.status !== 'running' || session.isBusy
