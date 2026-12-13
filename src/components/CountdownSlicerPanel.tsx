@@ -32,9 +32,11 @@ function formatClock(ms: number | null) {
 type CountdownSlicerPanelProps = {
   tokens: AuthTokens | null
   intervalPlan: IntervalPlanControls
+  /** Called inside the Start tap, before the session starts. */
+  onSessionStart?: () => void
 }
 
-export default function CountdownSlicerPanel({ tokens, intervalPlan }: CountdownSlicerPanelProps) {
+export default function CountdownSlicerPanel({ tokens, intervalPlan, onSessionStart }: CountdownSlicerPanelProps) {
   const { plan: timePlan } = intervalPlan
   const [cueStyle, setCueStyle] = useState<CueStyle>(() => loadCueStyle())
 
@@ -104,7 +106,10 @@ export default function CountdownSlicerPanel({ tokens, intervalPlan }: Countdown
       ) : (
         <button
           type="button"
-          onClick={session.start}
+          onClick={() => {
+            onSessionStart?.()
+            session.start()
+          }}
           disabled={!canStart}
           className={`h-12 w-full rounded-full border text-2xl font-semibold uppercase tracking-wide transition ${
             canStart
